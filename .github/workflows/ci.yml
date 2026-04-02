@@ -24,13 +24,14 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh && \
+            mv /root/.local/bin/uv /usr/local/bin/uv
+
       - name: Install dependencies
         run: |
-          if [ -f "requirements.txt" ]; then
-            pip install -r requirements.txt
-          elif [ -f "pyproject.toml" ]; then
-            pip install uv
-            uv pip install -r <(uv pip compile pyproject.toml -q)
+          if [ -f "pyproject.toml" ]; then
+            uv sync
           else
             echo "No backend dependency file found, skipping install."
           fi
@@ -40,7 +41,7 @@ jobs:
           if command -v pytest >/dev/null 2>&1; then
             pytest
           else
-            echo "pytest not installed, skipping tests."
+            uv run pytest
           fi
 
   frontend:

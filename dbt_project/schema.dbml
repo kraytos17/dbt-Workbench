@@ -1,0 +1,344 @@
+Table l1.CUSTOMER {
+  Note: '''This is the L1 Customer table used by Smarbl with some columns coming from mappers as needed. 
+  The other columns are as-is from the staging table. 
+  Assume the lookups on the mapper tables are from the staging table unless specified. 
+  '''
+
+  CUSTOMER_CODE varchar
+  OBLIGOR_CODE varchar 
+  INDV_CORP_FLAG CORP_FLAG [note: "Lookup customer mapper and populate customer type"]
+  BUSINESS_SEGMENT varchar
+  CUSTOMER_SEGMENT varchar
+  CUSTOMER_TYPE varchar
+
+  CUSTOMER_F_NAME varchar
+  CUSTOMER_M_NAME varchar
+  CUSTOMER_L_NAME varchar
+  CUSTOMER_NAME varchar
+  CUSTOMER_ARABIC_NAME varchar
+
+  CUSTOMER_CREATION_DATE date 
+  DOB date
+
+  RESIDENCE_COUNTRY_CODE varchar [note: "Lookup country mapper and populate the alpha3 code"]
+  DOMICILE_COUNTRY_CODE varchar [note: "Lookup country mapper and populate the alpha3 code"]
+  INCORPORATION_COUNTRY_CODE varchar [note: "Lookup country mapper and populate the alpha3 code"]
+
+  CUSTOMER_SECTOR varchar
+  INDUSTRY_CODE varchar
+  ORGANIZATION_CODE varchar
+
+  COMPANY_DATE_OF_INCORPORATION date
+  COMPANY_REGISTRATION_NUMBER varchar
+  COMPANY_REGISTRATION_EXP_DATE date
+
+  TAX_NUMBER varchar
+  PASSPORT_NUMBER varchar
+  PASSPORT_NUMBER_EXP_DATE varchar
+  NATIONAL_ID_NUMBER varchar
+  NATIONAL_ID_EXP_DATE varchar
+
+  MARITAL_STATUS varchar
+  NATIONALITY_CODE varchar [note: "Lookup country mapper and populate the alpha3 code"]
+  GENDER_TYPE varchar [note: 'Lookup gender mapper smarbl value for staging customer table only if the customer is an individual otherwise this should be NULL']
+
+  RESIDENCE_COUNTRY_RATING varchar 
+  DOMICILE_COUNTRY_RATING varchar 
+  INCORPORATION_COUNTRY_RATING varchar
+
+  CURR_ADDRESS_1 varchar
+  CURR_ADDRESS_2 varchar
+  CURR_ADDRESS_3 varchar 
+  CURR_CITY varchar
+  CURR_STATE varchar
+  CURR_ZIPCODE varchar
+  CURR_COUNTRY_CODE varchar
+
+  REG_ADDRESS_1 varchar
+  REG_ADDRESS_2 varchar
+  REG_ADDRESS_3 varchar
+  REG_CITY varchar
+  REG_STATE varchar
+  REG_ZIPCODE varchar
+  REG_COUNTRY_CODE varchar
+
+  GROUP_CODE varchar
+  GROUP_NAME varchar
+  CUSTOMER_GROUP_ULTIMATE_PARENT varchar
+  CUSTOMER_GROUP_IMMEDIATE_PARENT varchar
+
+  HOME_BRANCH_CODE varchar
+  REGULATOR_CUSTOMER_CODE varchar
+  REGULATOR_GROUP_CODE varchar
+  REGULATOR_GROUP_NAME varchar
+  CUSTOMER_BANK_CODE varchar
+
+  CUSTOMER_ANNUAL_TURNOVER number
+  CUSTOMER_ANNUAL_INCOME number
+  CUSTOMER_INCOME_INDICATOR varchar
+ 
+  INTERESTED_PARTY_FLAG varchar
+  HNW_FLAG BOOL_FLAG [note: 'Lookup from bool flag mapper']
+  STAFF_FLAG BOOL_FLAG [note: 'Lookup from bool flag mapper']
+  SME_FLAG BOOL_FLAG [note: 'Lookup from bool flag mapper']
+  SME_CATEGORY SME_CATEGORY [note: 'Lookup from sme category mapper']
+  SME_SUB_CATEGORY SME_SUB_CATEGORY [note: 'Lookup from sme sub category mapper']
+
+  CUSTOMER_LEGAL_STATUS varchar
+  SUIT_FILED_FLAG varchar [note: 'Lookup from bool flag mapper']
+
+  INTERNAL_RATING varchar
+  EXTERNAL_RATING_SNP varchar
+  EXTERNAL_RATING_MOODYS varchar
+  EXTERNAL_RATING_FITCH varchar
+  EXTERNAL_RATING_OTH varchar
+  EXTERNAL_FINAL_RATING varchar
+  FINAL_RATING_AGENCY varchar
+  EXTERNAL_RATING_CQS_SCORE varchar
+  EXTERNAL_MEDIAN_RATING varchar
+  CUSTOMER_RISK_GRADING varchar
+
+  RESIDENT_FLAG RESIDENT_FLAG [note: 'Lookup from resident flag mapper']
+  GLEI varchar
+
+  RM_CODE varchar
+  RM_NAME varchar
+  RM_STATE varchar
+
+  CUSTOMER_SERIAL_NUMBER varchar
+  CUTOMER_RECORD_ID varchar
+  CUSTOMER_PIN varchar
+
+  CUSTOMER_TELEPHONE varchar
+  CUSTOMER_AUDITOR varchar
+  CUSTOMER_EMPLOYER varchar
+
+  DATE_OF_AUDITED_FS varchar
+  LEGAL_CASE_FINAL_JUDGEMENT_DATE varchar
+  LEGAL_CASE_COUNTRY_SKIPPED_DATE varchar
+  LEGAL_CASE_COUNTRY_SKIPPED_TO varchar
+
+  SOURCE_SYSTEM varchar
+  SITE_CODE varchar
+  BUSINESS_DATE date
+  LOAD_DATE date
+}
+
+Table stg.CUSTOMER {
+  Note: "This is the Bank's Customer table"
+
+  CUSTOMER_CODE varchar
+  OBLIGOR_CODE varchar
+  BUSINESS_SEGMENT varchar
+  CUSTOMER_SEGMENT varchar
+  CUSTOMER_TYPE varchar
+
+  CUSTOMER_F_NAME varchar
+  CUSTOMER_M_NAME varchar
+  CUSTOMER_L_NAME varchar
+  CUSTOMER_NAME varchar
+  CUSTOMER_ARABIC_NAME varchar
+
+  CUSTOMER_CREATION_DATE date
+  DOB date
+
+  RESIDENCE_COUNTRY_CODE varchar
+  DOMICILE_COUNTRY_CODE varchar
+  INCORPORATION_COUNTRY_CODE varchar
+
+  CUSTOMER_SECTOR varchar
+  INDUSTRY_CODE varchar
+  ORGANIZATION_CODE varchar
+
+  COMPANY_DATE_OF_INCORPORATION date
+  COMPANY_REGISTRATION_NUMBER varchar
+  COMPANY_REGISTRATION_EXP_DATE date
+
+  TAX_NUMBER varchar
+  PASSPORT_NUMBER varchar
+  PASSPORT_NUMBER_EXP_DATE varchar
+  NATIONAL_ID_NUMBER varchar
+  NATIONAL_ID_EXP_DATE varchar
+
+  MARITAL_STATUS varchar
+  NATIONALITY_CODE varchar 
+  GENDER_TYPE varchar
+
+  RESIDENCE_COUNTRY_RATING varchar
+  DOMICILE_COUNTRY_RATING varchar
+  INCORPORATION_COUNTRY_RATING varchar
+
+  CURR_ADDRESS_1 varchar
+  CURR_ADDRESS_2 varchar
+  CURR_ADDRESS_3 varchar
+  CURR_CITY varchar
+  CURR_STATE varchar
+  CURR_ZIPCODE varchar
+  CURR_COUNTRY_CODE varchar
+
+  REG_ADDRESS_1 varchar
+  REG_ADDRESS_2 varchar
+  REG_ADDRESS_3 varchar
+  REG_CITY varchar
+  REG_STATE varchar
+  REG_ZIPCODE varchar
+  REG_COUNTRY_CODE varchar
+
+  GROUP_CODE varchar
+  GROUP_NAME varchar
+  CUSTOMER_GROUP_ULTIMATE_PARENT varchar
+  CUSTOMER_GROUP_IMMEDIATE_PARENT varchar
+
+  HOME_BRANCH_CODE varchar
+  REGULATOR_CUSTOMER_CODE varchar
+  REGULATOR_GROUP_CODE varchar
+  REGULATOR_GROUP_NAME varchar
+  CUSTOMER_BANK_CODE varchar
+
+  CUSTOMER_ANNUAL_TURNOVER number
+  CUSTOMER_ANNUAL_INCOME number
+  CUSTOMER_INCOME_INDICATOR varchar
+
+  INTERESTED_PARTY_FLAG varchar
+  HNW_FLAG varchar
+  STAFF_FLAG varchar
+  SME_FLAG varchar
+  SME_CATEGORY varchar
+  SME_SUB_CATEGORY varchar
+
+  CUSTOMER_LEGAL_STATUS varchar
+  SUIT_FILED_FLAG varchar
+
+  INTERNAL_RATING varchar
+  EXTERNAL_RATING_SNP varchar
+  EXTERNAL_RATING_MOODYS varchar
+  EXTERNAL_RATING_FITCH varchar
+  EXTERNAL_RATING_OTH varchar
+  EXTERNAL_FINAL_RATING varchar
+  FINAL_RATING_AGENCY varchar
+  EXTERNAL_RATING_CQS_SCORE varchar
+  EXTERNAL_MEDIAN_RATING varchar
+  CUSTOMER_RISK_GRADING varchar
+
+  RESIDENT_FLAG varchar
+  GLEI varchar
+
+  RM_CODE varchar
+  RM_NAME varchar
+  RM_STATE varchar
+
+  CUSTOMER_SERIAL_NUMBER varchar
+  CUTOMER_RECORD_ID varchar
+  CUSTOMER_PIN varchar
+
+  CUSTOMER_TELEPHONE varchar
+  CUSTOMER_AUDITOR varchar
+  CUSTOMER_EMPLOYER varchar
+
+  DATE_OF_AUDITED_FS varchar
+  LEGAL_CASE_FINAL_JUDGEMENT_DATE varchar
+  LEGAL_CASE_COUNTRY_SKIPPED_DATE varchar
+  LEGAL_CASE_COUNTRY_SKIPPED_TO varchar
+
+  SOURCE_SYSTEM varchar
+  SITE_CODE varchar
+  BUSINESS_DATE date
+  LOAD_DATE date
+}
+
+Table stg.GENDER_TYPE_MAPPER {
+  bank_value varchar
+  smarbl_value varchar
+}
+
+Table stg.DIM_COUNTRY_MAPPER {
+  bank_value varchar
+  alpha3_code varchar
+}
+
+Table stg.CUSTOMER_MAPPER { 
+  CUSTOMER_SEGMENT varchar
+  CUSTOMER_TYPE CORP_FLAG
+}
+
+Table stg.BOOL_FLAG_MAPPER {
+  bank_value varchar
+  smarbl_value BOOL_FLAG
+}
+
+Table stg.RESIDENT_FLAG_MAPPER {
+  bank_value varchar
+  smarbl_value RESIDENT_FLAG
+}
+
+Table stg.SME_CATEGORY_MAPPER { 
+  bank_value varchar
+  smarbl_value SME_CATEGORY
+}
+
+Table stg.SME_SUB_CATEGORY_MAPPER { 
+  bank_value varchar
+  smarbl_value SME_SUB_CATEGORY
+}
+
+enum CORP_FLAG {
+  "INDIVIDUAL"
+  "NON_INDIVIDUAL"
+}
+
+enum BOOL_FLAG {
+  "Y"
+  "N"
+}
+
+enum RESIDENT_FLAG {
+  "R"
+  "NR"
+}
+
+enum SME_CATEGORY {
+  "MICRO"
+  "SMALL"
+  "MEDIUM"
+}
+
+enum SME_SUB_CATEGORY {
+  "MICRO"
+  "SMALL"
+  "MEDIUM"
+}
+
+Ref: "stg"."CUSTOMER"."GENDER_TYPE" - "stg"."GENDER_TYPE_MAPPER"."bank_value"
+Ref: "stg"."GENDER_TYPE_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."GENDER_TYPE"
+
+Ref: "stg"."CUSTOMER"."RESIDENCE_COUNTRY_CODE" - "stg"."DIM_COUNTRY_MAPPER"."bank_value"
+Ref: "stg"."CUSTOMER"."DOMICILE_COUNTRY_CODE" - "stg"."DIM_COUNTRY_MAPPER"."bank_value"
+Ref: "stg"."CUSTOMER"."INCORPORATION_COUNTRY_CODE" - "stg"."DIM_COUNTRY_MAPPER"."bank_value"
+Ref: "stg"."DIM_COUNTRY_MAPPER"."alpha3_code" - "l1"."CUSTOMER"."RESIDENCE_COUNTRY_CODE"
+Ref: "stg"."DIM_COUNTRY_MAPPER"."alpha3_code" - "l1"."CUSTOMER"."DOMICILE_COUNTRY_CODE"
+Ref: "stg"."DIM_COUNTRY_MAPPER"."alpha3_code" - "l1"."CUSTOMER"."INCORPORATION_COUNTRY_CODE"
+Ref: "stg"."CUSTOMER"."NATIONALITY_CODE" - "stg"."DIM_COUNTRY_MAPPER"."bank_value"
+Ref: "stg"."DIM_COUNTRY_MAPPER"."alpha3_code" - "l1"."CUSTOMER"."NATIONALITY_CODE"
+Ref: "stg"."CUSTOMER"."CURR_COUNTRY_CODE" - "stg"."DIM_COUNTRY_MAPPER"."bank_value"
+Ref: "stg"."DIM_COUNTRY_MAPPER"."alpha3_code" - "l1"."CUSTOMER"."CURR_COUNTRY_CODE"
+
+Ref: "stg"."CUSTOMER"."HNW_FLAG" - "stg"."BOOL_FLAG_MAPPER"."bank_value"
+Ref: "stg"."CUSTOMER"."STAFF_FLAG" - "stg"."BOOL_FLAG_MAPPER"."bank_value"
+Ref: "stg"."CUSTOMER"."SME_FLAG" - "stg"."BOOL_FLAG_MAPPER"."bank_value"
+Ref: "stg"."CUSTOMER"."SUIT_FILED_FLAG" - "stg"."BOOL_FLAG_MAPPER"."bank_value"
+Ref: "stg"."BOOL_FLAG_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."HNW_FLAG"
+Ref: "stg"."BOOL_FLAG_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."STAFF_FLAG"
+Ref: "stg"."BOOL_FLAG_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."SME_FLAG"
+Ref: "stg"."BOOL_FLAG_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."SUIT_FILED_FLAG"
+
+Ref: "stg"."CUSTOMER"."RESIDENT_FLAG" - "stg"."RESIDENT_FLAG_MAPPER"."bank_value"
+Ref: "stg"."RESIDENT_FLAG_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."RESIDENT_FLAG"
+
+Ref: "stg"."CUSTOMER"."SME_CATEGORY" - "stg"."SME_CATEGORY_MAPPER"."bank_value"
+Ref: "stg"."SME_CATEGORY_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."SME_CATEGORY"
+
+Ref: "stg"."CUSTOMER"."SME_SUB_CATEGORY" - "stg"."SME_SUB_CATEGORY_MAPPER"."bank_value"
+Ref: "stg"."SME_SUB_CATEGORY_MAPPER"."smarbl_value" - "l1"."CUSTOMER"."SME_SUB_CATEGORY"
+
+Ref: "stg"."CUSTOMER"."CUSTOMER_SEGMENT" - "stg"."CUSTOMER_MAPPER"."CUSTOMER_SEGMENT"
+Ref: "stg"."CUSTOMER_MAPPER"."CUSTOMER_TYPE" - "l1"."CUSTOMER"."INDV_CORP_FLAG"

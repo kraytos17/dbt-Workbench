@@ -1,0 +1,68 @@
+version: 2
+models:
+  - name: customer
+    description: "L1 Customer table with lookups and transformations."
+    columns:
+      - name: CUSTOMER_CODE
+        tests:
+          - unique
+          - not_null
+  - name: customer_lookup_validation
+    description: "Validation model for L1 Customer lookups."
+    tests:
+      - capture_invalid_rows:
+          arguments:
+            condition: "INDV_CORP_FLAG is null and CUSTOMER_SEGMENT is not null"
+          name: lookup_fail_INDV_CORP_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "RESIDENCE_COUNTRY_CODE_L1 is null and RESIDENCE_COUNTRY_CODE is not null"
+          name: lookup_fail_RESIDENCE_COUNTRY_CODE
+      - capture_invalid_rows:
+          arguments:
+            condition: "DOMICILE_COUNTRY_CODE_L1 is null and DOMICILE_COUNTRY_CODE is not null"
+          name: lookup_fail_DOMICILE_COUNTRY_CODE
+      - capture_invalid_rows:
+          arguments:
+            condition: "INCORPORATION_COUNTRY_CODE_L1 is null and INCORPORATION_COUNTRY_CODE is not null"
+          name: lookup_fail_INCORPORATION_COUNTRY_CODE
+      - capture_invalid_rows:
+          arguments:
+            condition: "NATIONALITY_CODE_L1 is null and NATIONALITY_CODE is not null"
+          name: lookup_fail_NATIONALITY_CODE
+      - capture_invalid_rows:
+          arguments:
+            condition: "CURR_COUNTRY_CODE_L1 is null and CURR_COUNTRY_CODE is not null"
+          name: lookup_fail_CURR_COUNTRY_CODE
+      - capture_invalid_rows:
+          arguments:
+            condition: "GENDER_TYPE_L1 is null and GENDER_TYPE is not null and INDV_CORP_FLAG = 'INDIVIDUAL'"
+          name: lookup_fail_GENDER_TYPE
+      - capture_invalid_rows:
+          arguments:
+            condition: "HNW_FLAG_L1 is null and HNW_FLAG is not null"
+          name: lookup_fail_HNW_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "STAFF_FLAG_L1 is null and STAFF_FLAG is not null"
+          name: lookup_fail_STAFF_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "SME_FLAG_L1 is null and SME_FLAG is not null"
+          name: lookup_fail_SME_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "SUIT_FILED_FLAG_L1 is null and SUIT_FILED_FLAG is not null"
+          name: lookup_fail_SUIT_FILED_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "RESIDENT_FLAG_L1 is null and RESIDENT_FLAG is not null"
+          name: lookup_fail_RESIDENT_FLAG
+      - capture_invalid_rows:
+          arguments:
+            condition: "SME_CATEGORY_L1 is null and SME_CATEGORY is not null"
+          name: lookup_fail_SME_CATEGORY
+      - capture_invalid_rows:
+          arguments:
+            condition: "SME_SUB_CATEGORY_L1 is null and SME_SUB_CATEGORY is not null"
+          name: lookup_fail_SME_SUB_CATEGORY

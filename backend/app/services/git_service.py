@@ -20,9 +20,9 @@ from app.schemas.git import (
     BranchSummary,
     CreateFileRequest,
     DeleteFileRequest,
+    FileChange,
     FileContent,
     FileNode,
-    FileChange,
     GitDiff,
     GitHistoryEntry,
     GitRepositorySummary,
@@ -33,7 +33,6 @@ from app.schemas.git import (
     WriteFileRequest,
 )
 from app.services import audit_service
-
 
 CRITICAL_FILES = {
     "dbt_project.yml",
@@ -172,7 +171,8 @@ def _cleanup_invalid_directory(target_path: Path, workspace_key: str) -> None:
     """Remove directory if it exists but is not a valid git repo.
 
     This handles the case where a directory exists but is not a git repository,
-    which would cause git clone to fail.
+    or is an empty repository with no commits, which would cause git operations
+    to fail.
 
     Args:
         target_path: Path to the repository directory
@@ -181,8 +181,8 @@ def _cleanup_invalid_directory(target_path: Path, workspace_key: str) -> None:
     if target_path.exists():
         git_dir = target_path / ".git"
         if not git_dir.exists():
-            # Directory exists but is not a git repo - remove it
             import shutil
+
             print(
                 f"Cleaning up invalid directory for workspace '{workspace_key}': "
                 f"'{target_path}' exists but is not a git repository. "
@@ -191,6 +191,22 @@ def _cleanup_invalid_directory(target_path: Path, workspace_key: str) -> None:
             try:
                 shutil.rmtree(target_path)
                 print(f"Successfully removed invalid directory: {target_path}")
+            except OSError as e:
+                if e.errno == 16:  # EBUSY - mount point or device busy
+                    print(
+                        f"Warning: Cannot remove mount point '{target_path}' "
+                        f"(device or resource busy). Proceeding anyway — "
+                        f"git operations will use the existing directory."
+                    )
+                    return
+                print(f"Error removing directory {target_path}: {e}")
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail={
+                        "error": "cleanup_failed",
+                        "message": f"Failed to remove invalid directory: {str(e)}",
+                    },
+                ) from e
             except Exception as e:
                 print(f"Error removing directory {target_path}: {e}")
                 raise HTTPException(
@@ -200,6 +216,48 @@ def _cleanup_invalid_directory(target_path: Path, workspace_key: str) -> None:
                         "message": f"Failed to remove invalid directory: {str(e)}",
                     },
                 ) from e
+        else:
+            # .git exists but may be an empty repo (no commits)
+            try:
+                repo = Repo(target_path)
+                if not repo.head.is_valid():
+                    import shutil
+
+                    print(
+                        f"Cleaning up empty repository for workspace '{workspace_key}': "
+                        f"'{target_path}' has .git but no commits. "
+                        f"Removing .git to allow fresh initialization."
+                    )
+                    try:
+                        shutil.rmtree(git_dir)
+                        print(f"Successfully removed empty .git directory: {git_dir}")
+                    except OSError as e:
+                        if e.errno == 16:  # EBUSY - mount point or device busy
+                            print(
+                                f"Warning: Cannot remove .git mount point '{git_dir}' "
+                                f"(device or resource busy). Proceeding anyway — "
+                                f"git operations will attempt to use the existing directory."
+                            )
+                            return
+                        print(f"Error removing .git directory {git_dir}: {e}")
+                        raise HTTPException(
+                            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail={
+                                "error": "cleanup_failed",
+                                "message": f"Failed to remove empty .git directory: {str(e)}",
+                            },
+                        ) from e
+                    except Exception as e:
+                        print(f"Error removing .git directory {git_dir}: {e}")
+                        raise HTTPException(
+                            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail={
+                                "error": "cleanup_failed",
+                                "message": f"Failed to remove empty .git directory: {str(e)}",
+                            },
+                        ) from e
+            except InvalidGitRepositoryError:
+                pass  # Not a valid repo, will be handled by the no-.git case on next check
 
 
 def _workspace_root(settings, workspace: db_models.Workspace) -> Path:
@@ -207,7 +265,10 @@ def _workspace_root(settings, workspace: db_models.Workspace) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     return root
 
-def _validate_target_path(settings, target_path: Path, workspace: db_models.Workspace) -> Path:
+
+def _validate_target_path(
+    settings, target_path: Path, workspace: db_models.Workspace
+) -> Path:
     """Validate and normalize target path for repository.
 
     Ensures the path is within the appropriate directory structure:
@@ -268,7 +329,10 @@ def _assert_subpath(root: Path, candidate: Path) -> None:
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"error": "forbidden_path", "message": f"Path must be within {root}."},
+            detail={
+                "error": "forbidden_path",
+                "message": f"Path must be within {root}.",
+            },
         ) from exc
 
 
@@ -287,7 +351,9 @@ def _resolve_workspace(db: Session, workspace_id: int | None) -> db_models.Works
             return workspace
 
     if settings.single_project_mode or workspace_id in (None, 0):
-        workspace = auth_service.get_workspace_by_key(db, settings.default_workspace_key)
+        workspace = auth_service.get_workspace_by_key(
+            db, settings.default_workspace_key
+        )
         if workspace:
             return workspace
         return auth_service.create_workspace(
@@ -309,14 +375,20 @@ def _ensure_repo(path: str) -> Repo:
     if not path_obj.exists():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": "git_not_configured", "message": "Repository connection not configured."},
+            detail={
+                "error": "git_not_configured",
+                "message": "Repository connection not configured.",
+            },
         )
     try:
         return Repo(path_obj)
     except InvalidGitRepositoryError as exc:  # pragma: no cover - defensive
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"error": "not_a_repository", "message": f"{path} is not a git repository."},
+            detail={
+                "error": "not_a_repository",
+                "message": f"{path} is not a git repository.",
+            },
         ) from exc
 
 
@@ -403,7 +475,9 @@ def connect_repository(
                 try:
                     repo = Repo.clone_from(remote_url, target_path)
                     try:
-                        branch = repo.active_branch.name  # Use the branch that was actually checked out
+                        branch = (
+                            repo.active_branch.name
+                        )  # Use the branch that was actually checked out
                     except TypeError:
                         # Detached HEAD; pick the first local branch if available
                         branch = repo.heads[0].name if repo.heads else branch
@@ -434,7 +508,9 @@ def connect_repository(
         remote_branch_ref = None
         if origin:
             origin.fetch()
-            remote_branch_ref = next((ref for ref in origin.refs if ref.name.endswith(f"/{branch}")), None)
+            remote_branch_ref = next(
+                (ref for ref in origin.refs if ref.name.endswith(f"/{branch}")), None
+            )
 
         if remote_branch_ref:
             repo.git.checkout("-b", branch, remote_branch_ref.name)
@@ -466,7 +542,11 @@ def connect_repository(
         username=username,
         action="connect_repository",
         resource="git",
-        metadata={"remote_url": remote_url, "branch": branch, "local_only": not bool(remote_url)},
+        metadata={
+            "remote_url": remote_url,
+            "branch": branch,
+            "local_only": not bool(remote_url),
+        },
     )
 
     return GitRepositorySummary.model_validate(record)
@@ -482,7 +562,10 @@ def _repo_record(db: Session, workspace_id: int) -> db_models.GitRepository:
     if not record:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": "git_not_configured", "message": "Repository connection not configured."},
+            detail={
+                "error": "git_not_configured",
+                "message": "Repository connection not configured.",
+            },
         )
     workspace = _resolve_workspace(db, workspace_id)
     # Validate it is within the data root, not necessarily the specific workspace root
@@ -519,7 +602,10 @@ def disconnect_repository(
     if not record:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": "git_not_configured", "message": "No repository to disconnect."},
+            detail={
+                "error": "git_not_configured",
+                "message": "No repository to disconnect.",
+            },
         )
 
     directory = record.directory
@@ -528,6 +614,7 @@ def disconnect_repository(
 
     if delete_files and directory:
         import shutil
+
         dir_path = Path(directory).resolve()
         # Ensure we only delete within data root
         _assert_subpath(_data_root(get_settings()), dir_path)
@@ -557,7 +644,9 @@ def _categorize(path: Path, base: Path) -> Optional[str]:
         "seeds": "seeds",
         "snapshots": "snapshots",
     }
-    return mapping.get(top, "configs" if path.suffix in {".yml", ".yaml", ".json"} else None)
+    return mapping.get(
+        top, "configs" if path.suffix in {".yml", ".yaml", ".json"} else None
+    )
 
 
 def _build_tree(base_path: Path) -> List[FileNode]:
@@ -586,7 +675,10 @@ def get_status(db: Session, workspace_id: int) -> GitStatusResponse:
         repo = _ensure_repo(record.directory)
     except HTTPException as exc:
         detail = getattr(exc, "detail", {}) or {}
-        if exc.status_code == status.HTTP_404_NOT_FOUND and detail.get("error") == "git_not_configured":
+        if (
+            exc.status_code == status.HTTP_404_NOT_FOUND
+            and detail.get("error") == "git_not_configured"
+        ):
             # Graceful response when repository is not yet connected
             return GitStatusResponse(
                 branch="not_configured",
@@ -617,15 +709,21 @@ def get_status(db: Session, workspace_id: int) -> GitStatusResponse:
 
     changes: List[FileChange] = []
     for diff in repo.index.diff(None):
-        changes.append(FileChange(path=diff.a_path, change_type="modified", staged=False))
+        changes.append(
+            FileChange(path=diff.a_path, change_type="modified", staged=False)
+        )
     try:
         for diff in repo.index.diff("HEAD"):
-            changes.append(FileChange(path=diff.a_path, change_type="staged", staged=True))
+            changes.append(
+                FileChange(path=diff.a_path, change_type="staged", staged=True)
+            )
     except (BadName, ValueError):
         # No HEAD yet (empty repo); skip staged comparison
         pass
     for untracked in repo.untracked_files:
-        changes.append(FileChange(path=untracked, change_type="untracked", staged=False))
+        changes.append(
+            FileChange(path=untracked, change_type="untracked", staged=False)
+        )
 
     has_conflicts = repo.index.unmerged_blobs() != {}
 
@@ -647,19 +745,32 @@ def list_branches(db: Session, workspace_id: int) -> List[BranchSummary]:
         active = repo.active_branch.name
     except Exception:
         active = record.default_branch or "HEAD"
-    branches = [BranchSummary(name=branch.name, is_active=branch.name == active) for branch in repo.branches]
+    branches = [
+        BranchSummary(name=branch.name, is_active=branch.name == active)
+        for branch in repo.branches
+    ]
     if not branches:
         branches.append(BranchSummary(name=active, is_active=True))
     return branches
 
 
-def pull(db: Session, workspace_id: int, request: PullRequest, *, user_id: int | None, username: str | None) -> GitStatusResponse:
+def pull(
+    db: Session,
+    workspace_id: int,
+    request: PullRequest,
+    *,
+    user_id: int | None,
+    username: str | None,
+) -> GitStatusResponse:
     record = _repo_record(db, workspace_id)
     repo = _ensure_repo(record.directory)
     if not repo.remotes:
         raise HTTPException(
             status_code=400,
-            detail={"error": "remote_missing", "message": "No git remote is configured for this project."},
+            detail={
+                "error": "remote_missing",
+                "message": "No git remote is configured for this project.",
+            },
         )
     remote = repo.remote(request.remote_name)
     try:
@@ -669,7 +780,9 @@ def pull(db: Session, workspace_id: int, request: PullRequest, *, user_id: int |
     try:
         remote.pull(branch_name)
     except GitCommandError as exc:  # pragma: no cover - passthrough errors
-        raise HTTPException(status_code=400, detail={"error": "pull_failed", "message": str(exc)})
+        raise HTTPException(
+            status_code=400, detail={"error": "pull_failed", "message": str(exc)}
+        )
     record.last_synced_at = datetime.now(timezone.utc)
     db.commit()
 
@@ -685,13 +798,23 @@ def pull(db: Session, workspace_id: int, request: PullRequest, *, user_id: int |
     return get_status(db, workspace_id)
 
 
-def push(db: Session, workspace_id: int, request: PushRequest, *, user_id: int | None, username: str | None) -> GitStatusResponse:
+def push(
+    db: Session,
+    workspace_id: int,
+    request: PushRequest,
+    *,
+    user_id: int | None,
+    username: str | None,
+) -> GitStatusResponse:
     record = _repo_record(db, workspace_id)
     repo = _ensure_repo(record.directory)
     if not repo.remotes:
         raise HTTPException(
             status_code=400,
-            detail={"error": "remote_missing", "message": "No git remote is configured for this project."},
+            detail={
+                "error": "remote_missing",
+                "message": "No git remote is configured for this project.",
+            },
         )
     remote = repo.remote(request.remote_name)
     try:
@@ -701,7 +824,9 @@ def push(db: Session, workspace_id: int, request: PushRequest, *, user_id: int |
     try:
         remote.push(branch)
     except GitCommandError as exc:  # pragma: no cover
-        raise HTTPException(status_code=400, detail={"error": "push_failed", "message": str(exc)})
+        raise HTTPException(
+            status_code=400, detail={"error": "push_failed", "message": str(exc)}
+        )
 
     audit_service.record_audit(
         db,
@@ -715,7 +840,15 @@ def push(db: Session, workspace_id: int, request: PushRequest, *, user_id: int |
     return get_status(db, workspace_id)
 
 
-def commit_changes(db: Session, workspace_id: int, message: str, files: Optional[List[str]], *, user_id: int | None, username: str | None) -> str:
+def commit_changes(
+    db: Session,
+    workspace_id: int,
+    message: str,
+    files: Optional[List[str]],
+    *,
+    user_id: int | None,
+    username: str | None,
+) -> str:
     record = _repo_record(db, workspace_id)
     repo = _ensure_repo(record.directory)
     if files:
@@ -736,13 +869,23 @@ def commit_changes(db: Session, workspace_id: int, message: str, files: Optional
     return commit.hexsha
 
 
-def switch_branch(db: Session, workspace_id: int, branch: str, *, user_id: int | None, username: str | None) -> GitStatusResponse:
+def switch_branch(
+    db: Session,
+    workspace_id: int,
+    branch: str,
+    *,
+    user_id: int | None,
+    username: str | None,
+) -> GitStatusResponse:
     record = _repo_record(db, workspace_id)
     repo = _ensure_repo(record.directory)
     try:
         repo.git.checkout(branch)
     except GitCommandError as exc:  # pragma: no cover
-        raise HTTPException(status_code=400, detail={"error": "branch_checkout_failed", "message": str(exc)})
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "branch_checkout_failed", "message": str(exc)},
+        )
 
     audit_service.record_audit(
         db,
@@ -767,7 +910,9 @@ def read_file(db: Session, workspace_id: int, path: str) -> FileContent:
     repo_path = Path(record.directory).resolve()
     full_path = _safe_path(repo_path, path)
     if not full_path.exists():
-        raise HTTPException(status_code=404, detail={"error": "file_not_found", "message": path})
+        raise HTTPException(
+            status_code=404, detail={"error": "file_not_found", "message": path}
+        )
     content = full_path.read_text(encoding="utf-8")
     readonly = full_path.name == "manifest.json"
     return FileContent(path=path, content=content, readonly=readonly)
@@ -803,7 +948,10 @@ def write_file(
     if full_path.name in CRITICAL_FILES and not request.message:
         raise HTTPException(
             status_code=400,
-            detail={"error": "confirmation_required", "message": "Critical files require confirmation."},
+            detail={
+                "error": "confirmation_required",
+                "message": "Critical files require confirmation.",
+            },
         )
 
     full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -844,9 +992,17 @@ def delete_file(
     repo_path = Path(record.directory).resolve()
     full_path = _safe_path(repo_path, request.path)
     if full_path.name in CRITICAL_FILES:
-        raise HTTPException(status_code=400, detail={"error": "protected_file", "message": "Cannot delete critical file."})
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "protected_file",
+                "message": "Cannot delete critical file.",
+            },
+        )
     if not full_path.exists():
-        raise HTTPException(status_code=404, detail={"error": "file_not_found", "message": request.path})
+        raise HTTPException(
+            status_code=404, detail={"error": "file_not_found", "message": request.path}
+        )
     full_path.unlink()
     audit_service.record_audit(
         db,
@@ -881,7 +1037,9 @@ def history(db: Session, workspace_id: int, limit: int = 50) -> List[GitHistoryE
                 commit_hash=commit.hexsha,
                 author=str(commit.author),
                 message=commit.message.strip(),
-                timestamp=datetime.fromtimestamp(commit.committed_date, tz=timezone.utc),
+                timestamp=datetime.fromtimestamp(
+                    commit.committed_date, tz=timezone.utc
+                ),
             )
         )
     return entries

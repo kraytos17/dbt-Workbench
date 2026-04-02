@@ -136,9 +136,12 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
       - name: Install dbt
         run: |
-          pip install dbt-core dbt-snowflake  # Adjust adapter as needed
+          uv pip install dbt-core dbt-snowflake  # Adjust adapter as needed
           dbt --version
 
       - name: Configure dbt profiles
@@ -253,7 +256,8 @@ variables:
 .dbt_template: &dbt_definition
   image: python:3.11-slim
   before_script:
-    - pip install dbt-core dbt-snowflake
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - uv pip install dbt-core dbt-snowflake
     - dbt deps
 
 dbt-test:
@@ -330,7 +334,7 @@ Add to your CI pipeline:
 
 ```yaml
       - name: Install sqlfluff
-        run: pip install sqlfluff
+        run: uv pip install sqlfluff
 
       - name: Lint SQL
         run: sqlfluff lint models/

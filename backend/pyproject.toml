@@ -1,0 +1,35 @@
+[project]
+name = "dbt-workbench-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+description = "Backend service for dbt Workbench"
+readme = "README.md"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic",
+    "python-dotenv",
+    "pytest",
+    "httpx",
+    "pydantic-settings",
+    "watchdog",
+    "websockets",
+    "aiofiles",
+    "sse-starlette",
+    "sqlalchemy",
+    "psycopg2-binary",
+    "croniter",
+    "python-jose[cryptography]",
+    "passlib[bcrypt]",
+    "packaging",
+    "GitPython",
+    "PyYAML",
+    "dbt-core",
+    "dbt-postgres",
+    "dbt-duckdb==1.8.4",
+    "dbt-rowlineage",
+    "sqlglot",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

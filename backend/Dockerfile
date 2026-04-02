@@ -11,14 +11,20 @@ RUN apt-get update \
        git \
        libpq-dev \
        curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --global --add safe.directory '*'
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh && \
+    mv /root/.local/bin/uv /usr/local/bin/uv
+
+COPY pyproject.toml .python-version uv.lock ./
+
+RUN uv sync --frozen
 
 COPY app ./app
 
 ENV DBT_ARTIFACTS_PATH=/app/data/artifacts
 ENV BACKEND_PORT=8000
+ENV PATH="/app/.venv/bin:$PATH"
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

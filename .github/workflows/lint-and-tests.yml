@@ -21,19 +21,22 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh && \
+            mv /root/.local/bin/uv /usr/local/bin/uv
+
       - name: Install dependencies
         run: |
-          if [ -f "requirements.txt" ]; then
-            pip install -r requirements.txt
+          if [ -f "pyproject.toml" ]; then
+            uv sync
           fi
-          pip install "ruff" "pytest" || true
 
       - name: Lint with ruff (if available)
         run: |
           if command -v ruff >/dev/null 2>&1; then
             ruff check .
           else
-            echo "ruff not installed, skipping lint."
+            uv run ruff check .
           fi
 
       - name: Run pytest (if available)
@@ -41,7 +44,7 @@ jobs:
           if command -v pytest >/dev/null 2>&1; then
             pytest
           else
-            echo "pytest not installed, skipping tests."
+            uv run pytest
           fi
 
   frontend-lint-test:

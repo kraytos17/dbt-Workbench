@@ -127,9 +127,7 @@ whichever project you last activated.
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+uv sync
 
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -170,7 +168,8 @@ dbt-Workbench/
 │   │   ├── schemas/       # Pydantic request/response models
 │   │   ├── services/      # Business logic services
 │   │   └── main.py        # FastAPI application entry
-│   └── requirements.txt
+│   ├── pyproject.toml     # Python dependencies (uv)
+│   └── .python-version    # Python version pin
 ├── frontend/              # React + TS + Vite UI
 │   ├── src/
 │   │   ├── components/    # Reusable UI components

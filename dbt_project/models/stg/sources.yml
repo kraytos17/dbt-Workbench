@@ -1,0 +1,47 @@
+version: 2
+
+sources:
+  - name: stg
+    schema: stg
+    tables:
+      - name: customer
+        tests:
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN customer_creation_date ~ ''^\d{4}-\d{2}-\d{2}$'' THEN customer_creation_date::date END) is null and customer_creation_date is not null'
+              name: cast_fail_customer_creation_date
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN dob ~ ''^\d{4}-\d{2}-\d{2}$'' THEN dob::date END) is null and dob is not null'
+              name: cast_fail_dob
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN company_date_of_incorporation ~ ''^\d{4}-\d{2}-\d{2}$'' THEN company_date_of_incorporation::date END) is null and company_date_of_incorporation is not null'
+              name: cast_fail_company_date_of_incorporation
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN company_registration_exp_date ~ ''^\d{4}-\d{2}-\d{2}$'' THEN company_registration_exp_date::date END) is null and company_registration_exp_date is not null'
+              name: cast_fail_company_registration_exp_date
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN customer_annual_turnover ~ ''^-?[0-9]+(\.[0-9]+)?$'' THEN customer_annual_turnover::decimal(38, 10) END) is null and customer_annual_turnover is not null'
+              name: cast_fail_customer_annual_turnover
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN customer_annual_income ~ ''^-?[0-9]+(\.[0-9]+)?$'' THEN customer_annual_income::decimal(38, 10) END) is null and customer_annual_income is not null'
+              name: cast_fail_customer_annual_income
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN business_date ~ ''^\d{4}-\d{2}-\d{2}$'' THEN business_date::date END) is null and business_date is not null'
+              name: cast_fail_business_date
+          - capture_invalid_rows:
+              arguments:
+                condition: '(CASE WHEN load_date ~ ''^\d{4}-\d{2}-\d{2}$'' THEN load_date::date END) is null and load_date is not null'
+              name: cast_fail_load_date
+      - name: gender_type_mapper
+      - name: dim_country_mapper
+      - name: customer_mapper
+      - name: bool_flag_mapper
+      - name: resident_flag_mapper
+      - name: sme_category_mapper
+      - name: sme_sub_category_mapper

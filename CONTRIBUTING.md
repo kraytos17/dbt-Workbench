@@ -29,9 +29,7 @@ This project is designed to evolve quickly. Follow these guidelines to ensure cl
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uv sync
 
 # Set required environment variables
 export POSTGRES_HOST=localhost

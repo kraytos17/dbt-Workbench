@@ -1,0 +1,58 @@
+version: 2
+models:
+  - name: stg_customer
+    description: "Staging model for customer data with safe type casts."
+    columns:
+      - name: CUSTOMER_CODE
+        tests:
+          - unique
+          - not_null
+      - name: CUSTOMER_CREATION_DATE
+        description: "Casted to date. Should not be null if original was not null."
+        tests:
+          - name: check_cast_CUSTOMER_CREATION_DATE
+            test_name: not_null
+            config:
+              where: "orig_CUSTOMER_CREATION_DATE is not null"
+      - name: DOB
+        tests:
+          - name: check_cast_DOB
+            test_name: not_null
+            config:
+              where: "orig_DOB is not null"
+      - name: COMPANY_DATE_OF_INCORPORATION
+        tests:
+          - name: check_cast_COMPANY_DATE_OF_INCORPORATION
+            test_name: not_null
+            config:
+              where: "orig_COMPANY_DATE_OF_INCORPORATION is not null"
+      - name: COMPANY_REGISTRATION_EXP_DATE
+        tests:
+          - name: check_cast_COMPANY_REGISTRATION_EXP_DATE
+            test_name: not_null
+            config:
+              where: "orig_COMPANY_REGISTRATION_EXP_DATE is not null"
+      - name: CUSTOMER_ANNUAL_TURNOVER
+        tests:
+          - name: check_cast_CUSTOMER_ANNUAL_TURNOVER
+            test_name: not_null
+            config:
+              where: "orig_CUSTOMER_ANNUAL_TURNOVER is not null"
+      - name: CUSTOMER_ANNUAL_INCOME
+        tests:
+          - name: check_cast_CUSTOMER_ANNUAL_INCOME
+            test_name: not_null
+            config:
+              where: "orig_CUSTOMER_ANNUAL_INCOME is not null"
+      - name: BUSINESS_DATE
+        tests:
+          - name: check_cast_BUSINESS_DATE
+            test_name: not_null
+            config:
+              where: "orig_BUSINESS_DATE is not null"
+      - name: LOAD_DATE
+        tests:
+          - name: check_cast_LOAD_DATE
+            test_name: not_null
+            config:
+              where: "orig_LOAD_DATE is not null"
