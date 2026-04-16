@@ -1,4 +1,3 @@
-version: "3.9"
 services:
   backend:
     build: ./backend
@@ -7,6 +6,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      opencode:
+        condition: service_started
     environment:
       - POSTGRES_HOST=db
       - POSTGRES_USER=user
@@ -19,6 +20,9 @@ services:
       - AI_ENABLED=true
       - AI_DEFAULT_MODE=direct
       - AI_DEFAULT_DIRECT_PROVIDER=openai
+      - AI_DEFAULT_DIRECT_MODEL_OPENCODE=big-pickle
+      - AI_OPENCODE_BASE_URL=http://opencode:4096
+      - OPENCODE_SERVER_PASSWORD=test123
       - AI_ALLOW_SESSION_PROVIDER_OVERRIDE=true
       - AI_MCP_LOCAL_ALLOWLIST_JSON={}
       - SINGLE_PROJECT_MODE=false
@@ -73,6 +77,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  opencode:
+    image: ghcr.io/anomalyco/opencode
+    ports:
+      - "4096:4096"
+    environment:
+      - OPENCODE_SERVER_PASSWORD=test123
+    volumes:
+      - ./dbt_project:/workspace
+    networks:
+      - dbt_workbench
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4096/global/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   dbt_workbench:

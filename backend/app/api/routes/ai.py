@@ -66,12 +66,20 @@ def _assert_conversation_access(
     if not current_user.auth_enabled:
         return
     if current_user.id is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing user identity")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing user identity"
+        )
     if conversation.user_id is not None and conversation.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Conversation access denied")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Conversation access denied"
+        )
 
 
-@router.get("/settings", response_model=AiSettingsResponse, dependencies=[Depends(require_role(Role.VIEWER))])
+@router.get(
+    "/settings",
+    response_model=AiSettingsResponse,
+    dependencies=[Depends(require_role(Role.VIEWER))],
+)
 def get_ai_settings(
     db: Session = Depends(get_db),
     workspace: WorkspaceContext = Depends(get_current_workspace),
@@ -89,8 +97,13 @@ def get_ai_settings(
 
     has_creds = {
         "openai": secrets_service.has_secret(db, workspace.id or 0, "openai_api_key"),
-        "anthropic": secrets_service.has_secret(db, workspace.id or 0, "anthropic_api_key"),
+        "anthropic": secrets_service.has_secret(
+            db, workspace.id or 0, "anthropic_api_key"
+        ),
         "gemini": secrets_service.has_secret(db, workspace.id or 0, "gemini_api_key"),
+        "opencode": secrets_service.has_secret(
+            db, workspace.id or 0, "opencode_api_key"
+        ),
     }
 
     return AiSettingsResponse(
@@ -100,6 +113,7 @@ def get_ai_settings(
         default_model_openai=row.default_model_openai,
         default_model_anthropic=row.default_model_anthropic,
         default_model_gemini=row.default_model_gemini,
+        default_model_opencode=row.default_model_opencode,
         allow_session_provider_override=row.allow_session_provider_override,
         allow_data_context_results=row.allow_data_context_results,
         allow_data_context_run_logs=row.allow_data_context_run_logs,
@@ -122,13 +136,21 @@ def update_ai_settings(
 ):
     updates = payload.model_dump(exclude_none=True)
     if updates.get("default_mode") and updates["default_mode"] not in {"direct", "mcp"}:
-        raise HTTPException(status_code=400, detail="default_mode must be direct or mcp")
-    if updates.get("default_direct_provider") and updates["default_direct_provider"] not in {
+        raise HTTPException(
+            status_code=400, detail="default_mode must be direct or mcp"
+        )
+    if updates.get("default_direct_provider") and updates[
+        "default_direct_provider"
+    ] not in {
         "openai",
         "anthropic",
         "gemini",
+        "opencode",
     }:
-        raise HTTPException(status_code=400, detail="default_direct_provider must be openai|anthropic|gemini")
+        raise HTTPException(
+            status_code=400,
+            detail="default_direct_provider must be openai|anthropic|gemini|opencode",
+        )
 
     row = audit_service.update_workspace_settings(db, workspace.id or 0, updates)
     audit_service.record_action_audit(
@@ -152,8 +174,13 @@ def update_ai_settings(
 
     has_creds = {
         "openai": secrets_service.has_secret(db, workspace.id or 0, "openai_api_key"),
-        "anthropic": secrets_service.has_secret(db, workspace.id or 0, "anthropic_api_key"),
+        "anthropic": secrets_service.has_secret(
+            db, workspace.id or 0, "anthropic_api_key"
+        ),
         "gemini": secrets_service.has_secret(db, workspace.id or 0, "gemini_api_key"),
+        "opencode": secrets_service.has_secret(
+            db, workspace.id or 0, "opencode_api_key"
+        ),
     }
 
     return AiSettingsResponse(
@@ -163,6 +190,7 @@ def update_ai_settings(
         default_model_openai=row.default_model_openai,
         default_model_anthropic=row.default_model_anthropic,
         default_model_gemini=row.default_model_gemini,
+        default_model_opencode=row.default_model_opencode,
         allow_session_provider_override=row.allow_session_provider_override,
         allow_data_context_results=row.allow_data_context_results,
         allow_data_context_run_logs=row.allow_data_context_run_logs,
@@ -186,7 +214,9 @@ def upsert_ai_secrets(
     if not payload.secrets:
         return AiSecretsUpdateResponse(updated_count=0, updated_keys=[])
 
-    updated = secrets_service.upsert_workspace_secrets(db, workspace.id or 0, payload.secrets)
+    updated = secrets_service.upsert_workspace_secrets(
+        db, workspace.id or 0, payload.secrets
+    )
     audit_service.record_action_audit(
         db,
         workspace_id=workspace.id or 0,
@@ -196,7 +226,9 @@ def upsert_ai_secrets(
         resource="ai_workspace_secrets",
         metadata={"updated_keys": sorted(list(payload.secrets.keys()))},
     )
-    return AiSecretsUpdateResponse(updated_count=updated, updated_keys=sorted(list(payload.secrets.keys())))
+    return AiSecretsUpdateResponse(
+        updated_count=updated, updated_keys=sorted(list(payload.secrets.keys()))
+    )
 
 
 @router.get(
@@ -215,7 +247,11 @@ def list_mcp_templates():
     return AiMcpTemplateResponse(templates=templates)
 
 
-@router.get("/mcp/servers", response_model=List[AiMcpServerResponse], dependencies=[Depends(require_role(Role.VIEWER))])
+@router.get(
+    "/mcp/servers",
+    response_model=List[AiMcpServerResponse],
+    dependencies=[Depends(require_role(Role.VIEWER))],
+)
 def list_mcp_servers(
     db: Session = Depends(get_db),
     workspace: WorkspaceContext = Depends(get_current_workspace),
@@ -241,7 +277,9 @@ def create_mcp_server(
     current_user: UserContext = Depends(get_current_user),
 ):
     if payload.mode not in {"remote_http", "remote_sse", "local_stdio"}:
-        raise HTTPException(status_code=400, detail="mode must be remote_http|remote_sse|local_stdio")
+        raise HTTPException(
+            status_code=400, detail="mode must be remote_http|remote_sse|local_stdio"
+        )
 
     now = datetime.utcnow()
     row = db_models.AiMcpServer(
@@ -294,8 +332,14 @@ def update_mcp_server(
         raise HTTPException(status_code=404, detail="MCP server not found")
 
     updates = payload.model_dump(exclude_none=True)
-    if "mode" in updates and updates["mode"] not in {"remote_http", "remote_sse", "local_stdio"}:
-        raise HTTPException(status_code=400, detail="mode must be remote_http|remote_sse|local_stdio")
+    if "mode" in updates and updates["mode"] not in {
+        "remote_http",
+        "remote_sse",
+        "local_stdio",
+    }:
+        raise HTTPException(
+            status_code=400, detail="mode must be remote_http|remote_sse|local_stdio"
+        )
 
     for key, value in updates.items():
         setattr(row, key, value)
@@ -352,7 +396,11 @@ def delete_mcp_server(
     return {"message": "deleted"}
 
 
-@router.get("/conversations", response_model=List[AiConversationResponse], dependencies=[Depends(require_role(Role.VIEWER))])
+@router.get(
+    "/conversations",
+    response_model=List[AiConversationResponse],
+    dependencies=[Depends(require_role(Role.VIEWER))],
+)
 def list_conversations(
     db: Session = Depends(get_db),
     workspace: WorkspaceContext = Depends(get_current_workspace),
@@ -367,7 +415,11 @@ def list_conversations(
     return [AiConversationResponse.model_validate(row) for row in rows]
 
 
-@router.post("/conversations", response_model=AiConversationResponse, dependencies=[Depends(require_role(Role.VIEWER))])
+@router.post(
+    "/conversations",
+    response_model=AiConversationResponse,
+    dependencies=[Depends(require_role(Role.VIEWER))],
+)
 def create_conversation(
     payload: AiConversationCreateRequest,
     db: Session = Depends(get_db),
@@ -395,7 +447,9 @@ def list_messages(
     workspace: WorkspaceContext = Depends(get_current_workspace),
     current_user: UserContext = Depends(get_current_user),
 ):
-    conversation = audit_service.get_conversation(db, workspace.id or 0, conversation_id)
+    conversation = audit_service.get_conversation(
+        db, workspace.id or 0, conversation_id
+    )
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     _assert_conversation_access(conversation, current_user=current_user)
@@ -414,7 +468,9 @@ async def chat_stream(
 ):
     conversation = None
     if payload.conversation_id is not None:
-        conversation = audit_service.get_conversation(db, workspace.id or 0, payload.conversation_id)
+        conversation = audit_service.get_conversation(
+            db, workspace.id or 0, payload.conversation_id
+        )
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
         _assert_conversation_access(conversation, current_user=current_user)
@@ -449,7 +505,9 @@ async def chat_stream(
                 conversation_id=conversation_id,
                 prompt=payload.prompt,
                 requested_context=payload.context.model_dump(),
-                provider_override=payload.provider_override.model_dump(exclude_none=True)
+                provider_override=payload.provider_override.model_dump(
+                    exclude_none=True
+                )
                 if payload.provider_override
                 else None,
             ):
@@ -487,8 +545,17 @@ async def confirm_action(
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
 
-    if proposal.expires_at and proposal.expires_at < datetime.utcnow() and proposal.status == "pending":
-        audit_service.update_action_status(db, proposal=proposal, status="expired", result_payload={"message": "Expired"})
+    if (
+        proposal.expires_at
+        and proposal.expires_at < datetime.utcnow()
+        and proposal.status == "pending"
+    ):
+        audit_service.update_action_status(
+            db,
+            proposal=proposal,
+            status="expired",
+            result_payload={"message": "Expired"},
+        )
 
     try:
         result = await action_service.confirm_and_execute(
@@ -502,7 +569,9 @@ async def confirm_action(
     except ActionProposalError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to execute proposal: {exc}") from exc
+        raise HTTPException(
+            status_code=500, detail=f"Failed to execute proposal: {exc}"
+        ) from exc
 
     updated = audit_service.get_action_proposal(db, workspace.id or 0, proposal_id)
     return AiActionResolveResponse(
@@ -527,8 +596,17 @@ def reject_action(
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
 
-    if proposal.expires_at and proposal.expires_at < datetime.utcnow() and proposal.status == "pending":
-        audit_service.update_action_status(db, proposal=proposal, status="expired", result_payload={"message": "Expired"})
+    if (
+        proposal.expires_at
+        and proposal.expires_at < datetime.utcnow()
+        and proposal.status == "pending"
+    ):
+        audit_service.update_action_status(
+            db,
+            proposal=proposal,
+            status="expired",
+            result_payload={"message": "Expired"},
+        )
 
     try:
         result = action_service.reject(

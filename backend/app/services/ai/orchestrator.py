@@ -13,7 +13,13 @@ from app.database.models import models as db_models
 from app.services.ai.audit_service import AiAuditService
 from app.services.ai.context_service import AiContextService
 from app.services.ai.provider_base import AiEvent, AiProviderRequest
-from app.services.ai.providers import AnthropicProvider, GeminiProvider, McpProvider, OpenAIProvider
+from app.services.ai.providers import (
+    AnthropicProvider,
+    GeminiProvider,
+    McpProvider,
+    OpenAIProvider,
+    OpenCodeProvider,
+)
 from app.services.ai.secrets_service import AiSecretsService
 
 logger = logging.getLogger(__name__)
@@ -79,7 +85,9 @@ class AiOrchestrator:
             messages=historical_messages,
         )
 
-        provider = self._build_provider(db=db, workspace_id=workspace.id or 0, runtime=runtime)
+        provider = self._build_provider(
+            db=db, workspace_id=workspace.id or 0, runtime=runtime
+        )
 
         yield AiEvent(
             event="meta",
@@ -135,7 +143,9 @@ class AiOrchestrator:
                     "proposal_type": row.proposal_type,
                     "payload": row.payload,
                     "risk_flags": row.risk_flags,
-                    "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+                    "expires_at": row.expires_at.isoformat()
+                    if row.expires_at
+                    else None,
                 },
             )
 
@@ -167,7 +177,11 @@ class AiOrchestrator:
         setting: db_models.AiWorkspaceSetting,
         override: Dict[str, Any],
     ) -> Dict[str, Any]:
-        mode = str(override.get("mode") or setting.default_mode or self.settings.ai_default_mode)
+        mode = str(
+            override.get("mode")
+            or setting.default_mode
+            or self.settings.ai_default_mode
+        )
         if mode not in {"direct", "mcp"}:
             mode = "direct"
 
@@ -176,17 +190,31 @@ class AiOrchestrator:
             or setting.default_direct_provider
             or self.settings.ai_default_direct_provider
         )
-        if direct_provider not in {"openai", "anthropic", "gemini"}:
+        if direct_provider not in {"openai", "anthropic", "gemini", "opencode"}:
             direct_provider = "openai"
 
         model_name = override.get("model_name")
         if not model_name:
             if direct_provider == "openai":
-                model_name = setting.default_model_openai or self.settings.ai_default_direct_model_openai
+                model_name = (
+                    setting.default_model_openai
+                    or self.settings.ai_default_direct_model_openai
+                )
             elif direct_provider == "anthropic":
-                model_name = setting.default_model_anthropic or self.settings.ai_default_direct_model_anthropic
+                model_name = (
+                    setting.default_model_anthropic
+                    or self.settings.ai_default_direct_model_anthropic
+                )
+            elif direct_provider == "opencode":
+                model_name = (
+                    setting.default_model_opencode
+                    or self.settings.ai_default_direct_model_opencode
+                )
             else:
-                model_name = setting.default_model_gemini or self.settings.ai_default_direct_model_gemini
+                model_name = (
+                    setting.default_model_gemini
+                    or self.settings.ai_default_direct_model_gemini
+                )
 
         mcp_server_id = override.get("mcp_server_id")
 
@@ -198,26 +226,46 @@ class AiOrchestrator:
             "mcp_server_id": mcp_server_id,
         }
 
-    def _build_provider(self, *, db: Session, workspace_id: int, runtime: Dict[str, Any]):
+    def _build_provider(
+        self, *, db: Session, workspace_id: int, runtime: Dict[str, Any]
+    ):
         mode = runtime["mode"]
         if mode == "direct":
             provider = runtime["direct_provider"]
             if provider == "openai":
-                api_key = self.secrets.get_workspace_secret(db, workspace_id, "openai_api_key")
+                api_key = self.secrets.get_workspace_secret(
+                    db, workspace_id, "openai_api_key"
+                )
                 return OpenAIProvider(api_key=api_key)
-            if provider == "anthropic":
-                api_key = self.secrets.get_workspace_secret(db, workspace_id, "anthropic_api_key")
+            elif provider == "anthropic":
+                api_key = self.secrets.get_workspace_secret(
+                    db, workspace_id, "anthropic_api_key"
+                )
                 return AnthropicProvider(api_key=api_key)
+            elif provider == "opencode":
+                api_key = self.secrets.get_workspace_secret(
+                    db, workspace_id, "opencode_api_key"
+                )
+                base_url = self.secrets.get_workspace_secret(
+                    db, workspace_id, "opencode_base_url"
+                )
+                return OpenCodeProvider(api_key=api_key, base_url=base_url)
 
-            api_key = self.secrets.get_workspace_secret(db, workspace_id, "gemini_api_key")
+            api_key = self.secrets.get_workspace_secret(
+                db, workspace_id, "gemini_api_key"
+            )
             return GeminiProvider(api_key=api_key)
 
-        mcp_server = self._resolve_mcp_server(db, workspace_id, runtime.get("mcp_server_id"))
+        mcp_server = self._resolve_mcp_server(
+            db, workspace_id, runtime.get("mcp_server_id")
+        )
         if mcp_server is None:
             raise RuntimeError("No enabled MCP server configured for workspace")
 
         secret_values: Dict[str, str] = {}
-        refs = mcp_server.secret_refs if isinstance(mcp_server.secret_refs, list) else []
+        refs = (
+            mcp_server.secret_refs if isinstance(mcp_server.secret_refs, list) else []
+        )
         for secret_key in refs:
             if isinstance(secret_key, str):
                 value = self.secrets.get_workspace_secret(db, workspace_id, secret_key)
@@ -230,7 +278,9 @@ class AiOrchestrator:
             for item in header_refs:
                 if isinstance(item, dict) and item.get("secret_key"):
                     secret_key = str(item["secret_key"])
-                    value = self.secrets.get_workspace_secret(db, workspace_id, secret_key)
+                    value = self.secrets.get_workspace_secret(
+                        db, workspace_id, secret_key
+                    )
                     if value:
                         secret_values[secret_key] = value
 
@@ -257,7 +307,9 @@ class AiOrchestrator:
             return query.filter(db_models.AiMcpServer.id == requested_server_id).first()
         return query.order_by(db_models.AiMcpServer.id.asc()).first()
 
-    def _build_system_prompt(self, runtime: Dict[str, Any], requested_context: Dict[str, Any]) -> str:
+    def _build_system_prompt(
+        self, runtime: Dict[str, Any], requested_context: Dict[str, Any]
+    ) -> str:
         return (
             "You are dbt-Workbench AI Copilot. Provide concise, accurate guidance for dbt workflows. "
             "If suggesting executable actions, include clear confirmation language before execution. "
@@ -304,7 +356,9 @@ class AiOrchestrator:
         return proposals
 
     def _extract_sql_block(self, text: str) -> Optional[str]:
-        block_match = re.search(r"```sql\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL)
+        block_match = re.search(
+            r"```sql\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL
+        )
         if block_match:
             return block_match.group(1).strip()
 
@@ -313,7 +367,9 @@ class AiOrchestrator:
         return None
 
     def _extract_dbt_command(self, text: str) -> Optional[str]:
-        match = re.search(r"\bdbt\s+(run|test|seed|deps|docs\s+generate)\b", text, flags=re.IGNORECASE)
+        match = re.search(
+            r"\bdbt\s+(run|test|seed|deps|docs\s+generate)\b", text, flags=re.IGNORECASE
+        )
         if not match:
             return None
         cmd = match.group(1).lower().strip()
@@ -327,7 +383,9 @@ class AiOrchestrator:
 
     def _should_propose_dbt(self, prompt: str) -> bool:
         lower = prompt.lower()
-        return "dbt" in lower and any(word in lower for word in ["run", "execute", "trigger"])
+        return "dbt" in lower and any(
+            word in lower for word in ["run", "execute", "trigger"]
+        )
 
     def _sql_risk_flags(self, sql: str) -> List[str]:
         flags = ["requires_confirmation"]

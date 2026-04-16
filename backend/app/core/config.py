@@ -47,7 +47,9 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field("change_me", alias="JWT_SECRET_KEY")
     jwt_algorithm: str = Field("HS256", alias="JWT_ALGORITHM")
     access_token_expire_minutes: int = Field(30, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
-    refresh_token_expire_minutes: int = Field(60 * 24 * 30, alias="REFRESH_TOKEN_EXPIRE_MINUTES")
+    refresh_token_expire_minutes: int = Field(
+        60 * 24 * 30, alias="REFRESH_TOKEN_EXPIRE_MINUTES"
+    )
 
     password_min_length: int = Field(12, alias="PASSWORD_MIN_LENGTH")
     password_require_uppercase: bool = Field(True, alias="PASSWORD_REQUIRE_UPPERCASE")
@@ -56,14 +58,18 @@ class Settings(BaseSettings):
     password_require_special: bool = Field(False, alias="PASSWORD_REQUIRE_SPECIAL")
 
     default_workspace_key: str = Field("default", alias="DEFAULT_WORKSPACE_KEY")
-    default_workspace_name: str = Field("Default dbt Project", alias="DEFAULT_WORKSPACE_NAME")
+    default_workspace_name: str = Field(
+        "Default dbt Project", alias="DEFAULT_WORKSPACE_NAME"
+    )
     default_workspace_description: str = Field(
         "Default workspace",
         alias="DEFAULT_WORKSPACE_DESCRIPTION",
     )
 
     # Live metadata update settings
-    artifact_polling_interval: int = Field(5, alias="ARTIFACT_POLLING_INTERVAL")  # seconds
+    artifact_polling_interval: int = Field(
+        5, alias="ARTIFACT_POLLING_INTERVAL"
+    )  # seconds
     max_artifact_versions: int = Field(10, alias="MAX_ARTIFACT_VERSIONS")
     monitored_artifact_files: List[str] = Field(
         default=["manifest.json", "run_results.json", "catalog.json"],
@@ -73,7 +79,9 @@ class Settings(BaseSettings):
     # Lineage configuration
     default_grouping_mode: str = Field("none", alias="DEFAULT_GROUPING_MODE")
     max_initial_lineage_depth: int = Field(4, alias="MAX_INITIAL_LINEAGE_DEPTH")
-    load_column_lineage_by_default: bool = Field(False, alias="LOAD_COLUMN_LINEAGE_BY_DEFAULT")
+    load_column_lineage_by_default: bool = Field(
+        False, alias="LOAD_COLUMN_LINEAGE_BY_DEFAULT"
+    )
     lineage_performance_mode: str = Field("balanced", alias="LINEAGE_PERFORMANCE_MODE")
 
     # Row lineage configuration
@@ -95,17 +103,23 @@ class Settings(BaseSettings):
 
     # Catalog settings
     allow_metadata_edits: bool = Field(True, alias="ALLOW_METADATA_EDITS")
-    search_indexing_frequency_seconds: int = Field(30, alias="SEARCH_INDEXING_FREQUENCY_SECONDS")
+    search_indexing_frequency_seconds: int = Field(
+        30, alias="SEARCH_INDEXING_FREQUENCY_SECONDS"
+    )
     freshness_threshold_override_minutes: int | None = Field(
         None,
         alias="FRESHNESS_THRESHOLD_OVERRIDE_MINUTES",
     )
     validation_severity: str = Field("warning", alias="VALIDATION_SEVERITY")
-    statistics_refresh_policy: str = Field("on_artifact_change", alias="STATISTICS_REFRESH_POLICY")
+    statistics_refresh_policy: str = Field(
+        "on_artifact_change", alias="STATISTICS_REFRESH_POLICY"
+    )
 
     # Scheduler settings
     scheduler_enabled: bool = Field(True, alias="SCHEDULER_ENABLED")
-    scheduler_poll_interval_seconds: int = Field(30, alias="SCHEDULER_POLL_INTERVAL_SECONDS")
+    scheduler_poll_interval_seconds: int = Field(
+        30, alias="SCHEDULER_POLL_INTERVAL_SECONDS"
+    )
     scheduler_max_catchup_runs: int = Field(10, alias="SCHEDULER_MAX_CATCHUP_RUNS")
     scheduler_default_timezone: str = Field("UTC", alias="SCHEDULER_DEFAULT_TIMEZONE")
 
@@ -115,7 +129,9 @@ class Settings(BaseSettings):
         alias="SQL_WORKSPACE_DEFAULT_CONNECTION_URL",
     )
     sql_workspace_max_rows: int = Field(5000, alias="SQL_WORKSPACE_MAX_ROWS")
-    sql_workspace_timeout_seconds: int = Field(60, alias="SQL_WORKSPACE_TIMEOUT_SECONDS")
+    sql_workspace_timeout_seconds: int = Field(
+        60, alias="SQL_WORKSPACE_TIMEOUT_SECONDS"
+    )
     sql_workspace_allow_destructive_default: bool = Field(
         False,
         alias="SQL_WORKSPACE_ALLOW_DESTRUCTIVE_DEFAULT",
@@ -138,8 +154,12 @@ class Settings(BaseSettings):
         "localhost",
         alias="NOTIFICATIONS_EMAIL_SMTP_HOST",
     )
-    notifications_email_smtp_port: int = Field(25, alias="NOTIFICATIONS_EMAIL_SMTP_PORT")
-    notifications_email_use_tls: bool = Field(False, alias="NOTIFICATIONS_EMAIL_USE_TLS")
+    notifications_email_smtp_port: int = Field(
+        25, alias="NOTIFICATIONS_EMAIL_SMTP_PORT"
+    )
+    notifications_email_use_tls: bool = Field(
+        False, alias="NOTIFICATIONS_EMAIL_USE_TLS"
+    )
     notifications_email_username: str = Field(
         "",
         alias="NOTIFICATIONS_EMAIL_USERNAME",
@@ -158,9 +178,13 @@ class Settings(BaseSettings):
 
     # AI settings
     ai_enabled: bool = Field(True, alias="AI_ENABLED")
-    ai_secrets_master_key: str | None = Field(default=None, alias="AI_SECRETS_MASTER_KEY")
+    ai_secrets_master_key: str | None = Field(
+        default=None, alias="AI_SECRETS_MASTER_KEY"
+    )
     ai_default_mode: str = Field("direct", alias="AI_DEFAULT_MODE")
-    ai_default_direct_provider: str = Field("openai", alias="AI_DEFAULT_DIRECT_PROVIDER")
+    ai_default_direct_provider: str = Field(
+        "openai", alias="AI_DEFAULT_DIRECT_PROVIDER"
+    )
     ai_default_direct_model_openai: str | None = Field(
         default=None,
         alias="AI_DEFAULT_DIRECT_MODEL_OPENAI",
@@ -173,16 +197,30 @@ class Settings(BaseSettings):
         default=None,
         alias="AI_DEFAULT_DIRECT_MODEL_GEMINI",
     )
+    ai_default_direct_model_opencode: str | None = Field(
+        default=None,
+        alias="AI_DEFAULT_DIRECT_MODEL_OPENCODE",
+    )
+    ai_opencode_base_url: str | None = Field(
+        default=None,
+        alias="AI_OPENCODE_BASE_URL",
+    )
     ai_allow_session_provider_override: bool = Field(
         default=True,
         alias="AI_ALLOW_SESSION_PROVIDER_OVERRIDE",
     )
     ai_mcp_local_allowlist_json: str = Field("{}", alias="AI_MCP_LOCAL_ALLOWLIST_JSON")
-    ai_mcp_process_idle_ttl_seconds: int = Field(300, alias="AI_MCP_PROCESS_IDLE_TTL_SECONDS")
-    ai_mcp_connect_timeout_seconds: int = Field(20, alias="AI_MCP_CONNECT_TIMEOUT_SECONDS")
+    ai_mcp_process_idle_ttl_seconds: int = Field(
+        300, alias="AI_MCP_PROCESS_IDLE_TTL_SECONDS"
+    )
+    ai_mcp_connect_timeout_seconds: int = Field(
+        20, alias="AI_MCP_CONNECT_TIMEOUT_SECONDS"
+    )
     ai_max_input_tokens: int | None = Field(default=None, alias="AI_MAX_INPUT_TOKENS")
     ai_max_output_tokens: int | None = Field(default=None, alias="AI_MAX_OUTPUT_TOKENS")
-    ai_audit_retention_days: int | None = Field(default=None, alias="AI_AUDIT_RETENTION_DAYS")
+    ai_audit_retention_days: int | None = Field(
+        default=None, alias="AI_AUDIT_RETENTION_DAYS"
+    )
 
 
 @lru_cache

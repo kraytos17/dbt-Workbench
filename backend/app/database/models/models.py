@@ -229,7 +229,9 @@ class Schedule(Base):
     updated_by = Column(String, nullable=True)
 
     environment = relationship("Environment", back_populates="schedules")
-    runs = relationship("ScheduledRun", back_populates="schedule", cascade="all, delete-orphan")
+    runs = relationship(
+        "ScheduledRun", back_populates="schedule", cascade="all, delete-orphan"
+    )
 
 
 class ScheduledRun(Base):
@@ -404,16 +406,21 @@ class AuditLog(Base):
 
 class AiWorkspaceSetting(Base):
     __tablename__ = "ai_workspace_settings"
-    __table_args__ = (UniqueConstraint("workspace_id", name="uq_ai_workspace_settings_workspace_id"),)
+    __table_args__ = (
+        UniqueConstraint("workspace_id", name="uq_ai_workspace_settings_workspace_id"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
     enabled = Column(Boolean, default=True)
     default_mode = Column(String, default="direct")  # direct | mcp
     default_direct_provider = Column(String, default="openai")
     default_model_openai = Column(String, nullable=True)
     default_model_anthropic = Column(String, nullable=True)
     default_model_gemini = Column(String, nullable=True)
+    default_model_opencode = Column(String, nullable=True)
     allow_session_provider_override = Column(Boolean, default=True)
     allow_data_context_results = Column(Boolean, default=True)
     allow_data_context_run_logs = Column(Boolean, default=True)
@@ -426,11 +433,15 @@ class AiWorkspaceSetting(Base):
 class AiWorkspaceSecret(Base):
     __tablename__ = "ai_workspace_secrets"
     __table_args__ = (
-        UniqueConstraint("workspace_id", "secret_key", name="uq_ai_workspace_secret_workspace_key"),
+        UniqueConstraint(
+            "workspace_id", "secret_key", name="uq_ai_workspace_secret_workspace_key"
+        ),
     )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
     secret_key = Column(String, nullable=False)
     encrypted_value = Column(Text, nullable=False)
     is_active = Column(Boolean, default=True)
@@ -443,12 +454,16 @@ class AiWorkspaceSecret(Base):
 class AiMcpServer(Base):
     __tablename__ = "ai_mcp_servers"
     __table_args__ = (
-        UniqueConstraint("workspace_id", "name", name="uq_ai_mcp_server_workspace_name"),
+        UniqueConstraint(
+            "workspace_id", "name", name="uq_ai_mcp_server_workspace_name"
+        ),
         Index("ix_ai_mcp_servers_workspace_enabled", "workspace_id", "enabled"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
     name = Column(String, nullable=False)
     mode = Column(String, nullable=False)  # remote_http | remote_sse | local_stdio
     enabled = Column(Boolean, default=True)
@@ -462,10 +477,14 @@ class AiMcpServer(Base):
 
 class AiConversation(Base):
     __tablename__ = "ai_conversations"
-    __table_args__ = (Index("ix_ai_conversations_workspace_created", "workspace_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_conversations_workspace_created", "workspace_id", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     title = Column(String, nullable=False, default="New conversation")
     meta = Column(JSON, default=dict)
@@ -478,11 +497,17 @@ class AiConversation(Base):
 
 class AiMessage(Base):
     __tablename__ = "ai_messages"
-    __table_args__ = (Index("ix_ai_messages_conversation_created", "conversation_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_messages_conversation_created", "conversation_id", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
-    conversation_id = Column(Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
+    conversation_id = Column(
+        Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True
+    )
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     role = Column(String, nullable=False)  # user | assistant | system
     content = Column(Text, nullable=False)
@@ -499,12 +524,20 @@ class AiMessage(Base):
 
 class AiToolTrace(Base):
     __tablename__ = "ai_tool_traces"
-    __table_args__ = (Index("ix_ai_tool_traces_workspace_created", "workspace_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_tool_traces_workspace_created", "workspace_id", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
-    conversation_id = Column(Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True)
-    message_id = Column(Integer, ForeignKey("ai_messages.id"), nullable=True, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
+    conversation_id = Column(
+        Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True
+    )
+    message_id = Column(
+        Integer, ForeignKey("ai_messages.id"), nullable=True, index=True
+    )
     tool_name = Column(String, nullable=False)
     status = Column(String, nullable=False, default="ok")
     input_payload = Column(JSON, default=dict)
@@ -519,16 +552,33 @@ class AiToolTrace(Base):
 
 class AiActionProposal(Base):
     __tablename__ = "ai_action_proposals"
-    __table_args__ = (Index("ix_ai_action_workspace_status_created", "workspace_id", "status", "created_at"),)
+    __table_args__ = (
+        Index(
+            "ix_ai_action_workspace_status_created",
+            "workspace_id",
+            "status",
+            "created_at",
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     proposal_id = Column(String, unique=True, index=True, nullable=False)
-    workspace_id = Column(Integer, ForeignKey("workspaces.id"), nullable=False, index=True)
-    conversation_id = Column(Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True)
-    message_id = Column(Integer, ForeignKey("ai_messages.id"), nullable=True, index=True)
-    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    workspace_id = Column(
+        Integer, ForeignKey("workspaces.id"), nullable=False, index=True
+    )
+    conversation_id = Column(
+        Integer, ForeignKey("ai_conversations.id"), nullable=False, index=True
+    )
+    message_id = Column(
+        Integer, ForeignKey("ai_messages.id"), nullable=True, index=True
+    )
+    created_by_user_id = Column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
     proposal_type = Column(String, nullable=False)  # sql_execute | dbt_run
-    status = Column(String, nullable=False, default="pending")  # pending | confirmed | rejected | expired | executed
+    status = Column(
+        String, nullable=False, default="pending"
+    )  # pending | confirmed | rejected | expired | executed
     payload = Column(JSON, default=dict)
     risk_flags = Column(JSON, default=list)
     result_payload = Column(JSON, default=dict)
@@ -536,7 +586,9 @@ class AiActionProposal(Base):
     created_at = Column(DateTime)
     updated_at = Column(DateTime)
     confirmed_at = Column(DateTime, nullable=True)
-    confirmed_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    confirmed_by_user_id = Column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
 
     workspace = relationship("Workspace")
     conversation = relationship("AiConversation")

@@ -20,6 +20,8 @@ DEFAULT_ENV_FALLBACKS: Dict[str, str] = {
     "openai_api_key": "OPENAI_API_KEY",
     "anthropic_api_key": "ANTHROPIC_API_KEY",
     "gemini_api_key": "GEMINI_API_KEY",
+    "opencode_api_key": "OPENCODE_SERVER_PASSWORD",
+    "opencode_base_url": "AI_OPENCODE_BASE_URL",
 }
 
 
@@ -64,10 +66,14 @@ class AiSecretsService:
         try:
             return self._fernet.decrypt(encrypted.encode("utf-8")).decode("utf-8")
         except InvalidToken as exc:
-            raise SecretEncryptionError("Failed to decrypt AI secret with current key") from exc
+            raise SecretEncryptionError(
+                "Failed to decrypt AI secret with current key"
+            ) from exc
 
-    def upsert_workspace_secrets(self, db: Session, workspace_id: int, secrets: Dict[str, str]) -> int:
-        now = datetime.utcnow()
+    def upsert_workspace_secrets(
+        self, db: Session, workspace_id: int, secrets: Dict[str, str]
+    ) -> int:
+        now = datetime.now(datetime.timezone.utc)
         count = 0
         for key, value in secrets.items():
             if not key:
@@ -134,7 +140,9 @@ class AiSecretsService:
         workspace_id: int,
         secret_key: str,
     ) -> bool:
-        return bool(self.get_workspace_secret(db, workspace_id, secret_key, env_fallback=True))
+        return bool(
+            self.get_workspace_secret(db, workspace_id, secret_key, env_fallback=True)
+        )
 
     def list_secret_keys(self, db: Session, workspace_id: int) -> list[str]:
         rows = (
